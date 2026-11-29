@@ -78,6 +78,8 @@ static class Program
         }
         string token = Guid.NewGuid().ToString("N");
         File.Copy(source, Path.Combine(inbox, token + ext));
+        // 원래 파일 이름 — 편집기가 저장할 때 '원본(1).png' 처럼 쓴다
+        File.WriteAllText(Path.Combine(inbox, token + ".name"), Path.GetFileName(source), new UTF8Encoding(false));
         return token;
     }
 

@@ -73,7 +73,7 @@ const inboxPlugin = (): Plugin => ({
       }
       const m = req.url?.match(/^\/__slide-editor\/inbox\/([0-9a-f]{32})$/);
       if (!m) return next();
-      const name = fs.existsSync(INBOX_DIR) && fs.readdirSync(INBOX_DIR).find(f => f.startsWith(m[1] + '.'));
+      const name = fs.existsSync(INBOX_DIR) && fs.readdirSync(INBOX_DIR).find(f => f.startsWith(m[1] + '.') && INBOX_TYPES[path.extname(f)]);
       if (!name) {
         res.statusCode = 404;
         res.end();
@@ -82,6 +82,13 @@ const inboxPlugin = (): Plugin => ({
       const file = path.join(INBOX_DIR, name);
       const data = fs.readFileSync(file);
       fs.unlinkSync(file);
+      // 실행 프로그램이 원래 파일 이름을 <토큰>.name 에 적어 둔다 (저장 이름에 쓴다)
+      const nameFile = path.join(INBOX_DIR, m[1] + '.name');
+      if (fs.existsSync(nameFile)) {
+        const original = fs.readFileSync(nameFile, 'utf8').trim();
+        fs.unlinkSync(nameFile);
+        if (original) res.setHeader('X-File-Name', encodeURIComponent(original));
+      }
       res.setHeader('Content-Type', INBOX_TYPES[path.extname(name)] || 'application/octet-stream');
       res.setHeader('Cache-Control', 'no-store');
       res.end(data);

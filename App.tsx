@@ -34,6 +34,10 @@ const MOSAIC_HINTS: [string, string][] = [['Drag', '모자이크 칠하기'], ['
 // 상단 '파일 업로드'·'전체화면' 버튼 공통 모양 (크기·글씨 동일)
 const HEADER_TOOL_BTN = 'w-[136px] flex items-center justify-center gap-2 py-2 bg-slate-700 hover:bg-slate-600 rounded-lg transition-colors text-sm font-medium whitespace-nowrap border border-slate-600';
 
+// 파일 이름에서 확장자를 뺀 부분 (저장 이름의 바탕). 파일 이름에 쓸 수 없는 문자는 _ 로
+const baseName = (fileName: string) =>
+  fileName.replace(/\.[^./\\]+$/, '').replace(/[\\/:*?"<>|]/g, '_').trim() || 'slide';
+
 const PASTE_OFFSET = 20; // 붙여넣은 텍스트 상자가 원본에서 비켜나는 거리 (이미지 픽셀)
 
 const App: React.FC = () => {
@@ -84,6 +88,15 @@ const App: React.FC = () => {
     setCanUndo(historyRef.current.length > 0);
     const restored = entry.slides[entry.slideIdx];
     if (!restored?.overlays.some(o => o.id === selectedOverlayId)) setSelectedOverlayId(null);
+  };
+
+  // ---------- 저장 파일 이름 ----------
+  // 원본이 '원본.png' 면 저장할 때마다 '원본(1).png', '원본(2).png' … (이 파일을 연 동안 센다)
+  const baseNameRef = useRef('slide');
+  const saveCountRef = useRef(0);
+  const nextSaveName = () => {
+    saveCountRef.current += 1;
+    return `${baseNameRef.current}(${saveCountRef.current})`;
   };
 
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -145,8 +158,14 @@ const App: React.FC = () => {
     const openToken = (token: string) => {
       if (!/^[0-9a-f]{32}$/.test(token)) return;
       fetch(`/__slide-editor/inbox/${token}`)
-        .then(res => (res.ok ? res.blob() : Promise.reject(new Error(String(res.status)))))
-        .then(blob => loadFile(new File([blob], blob.type === 'application/pdf' ? 'opened.pdf' : 'opened', { type: blob.type })))
+        .then(async res => {
+          if (!res.ok) throw new Error(String(res.status));
+          // 원래 파일 이름 (저장할 때 이름에 쓴다). 없으면 임시 이름
+          const sent = res.headers.get('X-File-Name');
+          const blob = await res.blob();
+          const name = (sent && decodeURIComponent(sent)) || (blob.type === 'application/pdf' ? 'opened.pdf' : 'opened');
+          loadFile(new File([blob], name, { type: blob.type }));
+        })
         .catch(() => alert('연결 프로그램으로 연 파일을 불러오지 못했습니다. 다시 열어 주세요.'));
     };
 
@@ -178,6 +197,8 @@ const App: React.FC = () => {
       alert('PDF 또는 이미지 파일만 불러올 수 있습니다.');
       return;
     }
+    baseNameRef.current = baseName(file.name);
+    saveCountRef.current = 0;
     setIsProcessing(true);
     historyRef.current = []; // 새 파일이면 이전 기록은 버린다
     setCanUndo(false);
@@ -414,6 +435,7 @@ const App: React.FC = () => {
   }, [selectedOverlayId, activeSlideIdx]);
 
   const handleDownloadImages = async () => {
+    const name = nextSaveName();
     await Promise.all([
       ...slides.flatMap(s => s.overlays.filter(ov => !ov.imageUrl).flatMap(ov => overlayFontRequests(ov).map(([f, w, t]) => loadFont(f, w, t)))),
       ...slides.map(s => loadOverlayImages(s.overlays)),
@@ -433,7 +455,8 @@ const App: React.FC = () => {
         setTimeout(() => {
           const link = document.createElement('a');
           link.href = canvas.toDataURL('image/png');
-          link.download = `edited_slide_${i + 1}.png`;
+          // 여러 장(PDF)이면 뒤에 쪽 번호를 붙인다
+          link.download = slides.length > 1 ? `${name}_${i + 1}.png` : `${name}.png`;
           link.click();
         }, 100);
       };
@@ -442,7 +465,7 @@ const App: React.FC = () => {
 
   const handleDownloadPdf = () => {
     if (slides.length === 0) return;
-    downloadAsPdf(slides, 'edited_slides.pdf');
+    downloadAsPdf(slides, `${nextSaveName()}.pdf`);
   };
 
   return (
