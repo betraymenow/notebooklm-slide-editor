@@ -17,6 +17,21 @@ PDF/이미지 슬라이드의 글자를 지우고 바꿔 쓰는 로컬 편집기
    - `run.bat` 은 지금처럼 cmd 창과 브라우저 탭으로 실행한다
    - 해제는 `launcher/install.bat -Uninstall`
 
+## 다른 PC 에서 쓰기
+
+1. 준비: [Node.js](https://nodejs.org) (LTS), Git, Chrome 또는 Edge (Windows 에는 Edge 가 기본으로 있다)
+2. 받기: `git clone https://github.com/betraymenow/notebooklm-slide-editor.git` (Git 이 없으면 GitHub 의 Code → Download ZIP)
+3. API 키: `.env.local` 은 git 에 올라가지 않으므로 직접 만든다
+   - 쓰던 PC 의 `.env.local` 을 USB 등으로 같은 위치에 복사하거나
+   - `.env.example` 을 `.env.local` 로 복사하고 키를 넣는다 (그 PC 용 키를 새로 발급해도 된다)
+   - 키를 메신저·메일로 보내지 말 것
+4. 실행: `run.bat` 더블클릭 — 처음 한 번은 패키지 설치로 시간이 걸린다
+5. (선택) 창 모드·연결 프로그램·바탕화면 바로가기: `launcher/install.bat` 실행 (관리자 권한 불필요, 그 PC 에 있는 .NET 컴파일러로 실행 프로그램을 만든다)
+
+**업데이트:** 프로그램 폴더에서 `git pull` → 패키지가 바뀌었으면 `npm install`, `launcher` 가 바뀌었으면 `launcher/install.bat` 을 다시 실행한다
+
+같은 API 키를 여러 PC 에서 쓰면 무료 한도(하루 20회)를 함께 쓴다.
+
 ## 단축키
 
 **화면**
